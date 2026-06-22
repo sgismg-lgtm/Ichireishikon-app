@@ -1,0 +1,894 @@
+はい、全コードをここに出します！
+
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一霊四魂 育成ツール</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=Noto+Sans+JP:wght@300;400;700&display=swap');
+
+  :root {
+    --pink-deep: #E8547A;
+    --pink-mid: #F0789A;
+    --pink-light: #FAD0DC;
+    --pink-pale: #FFF0F4;
+    --sakura: #FFB7C5;
+    --gold: #D4A853;
+    --white: #FFFFFF;
+    --text-dark: #5A1A2E;
+    --text-mid: #8B3A52;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: linear-gradient(160deg, #FDE8EF 0%, #FFF0F4 50%, #FAE8F5 100%);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+  .particle {
+    position: absolute;
+    font-size: 1.4rem;
+    animation: floatUp 1.6s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(-180px) scale(1.5) rotate(40deg); }
+  }
+
+  header {
+    background: linear-gradient(135deg, #E8547A 0%, #F07AB0 50%, #D45090 100%);
+    padding: 28px 20px 22px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(232,84,122,0.35);
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 2px, transparent 2px, transparent 12px);
+  }
+  .header-deco { font-size: 1.3rem; letter-spacing: 0.3em; color: rgba(255,255,255,0.8); margin-bottom: 6px; }
+  header h1 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(180,40,80,0.4);
+    letter-spacing: 0.12em;
+  }
+  .header-sub { color: rgba(255,255,255,0.85); font-size: 0.82rem; letter-spacing: 0.2em; margin-top: 6px; }
+  .date-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.22);
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 20px;
+    padding: 4px 16px;
+    font-size: 0.78rem;
+    color: #fff;
+    margin-top: 10px;
+    letter-spacing: 0.1em;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 14px 16px 0;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(232,84,122,0.1);
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 4px;
+    border: none;
+    background: transparent;
+    border-bottom: 3px solid transparent;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-mid);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .tab.active { color: var(--pink-deep); border-bottom-color: var(--pink-deep); }
+  .tab:hover { color: var(--pink-deep); }
+
+  .content { padding: 18px 16px 140px; max-width: 600px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .soul-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 3px 16px rgba(232,84,122,0.1);
+    border: 1.5px solid var(--pink-light);
+    position: relative;
+    overflow: hidden;
+  }
+  .soul-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--pink-deep), var(--sakura));
+  }
+  .card-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-icon { font-size: 1.2rem; }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    background: var(--pink-pale);
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    transition: all 0.25s;
+    user-select: none;
+  }
+  .check-item:hover { border-color: var(--pink-mid); background: #FFF5F8; }
+  .check-item.done {
+    background: linear-gradient(90deg, #FFF0F4, #FFE8F0);
+    border-color: var(--pink-mid);
+  }
+  .check-box {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--pink-mid);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    background: #fff;
+  }
+  .check-item.done .check-box {
+    background: var(--pink-deep);
+    border-color: var(--pink-deep);
+    color: #fff;
+  }
+  .check-label {
+    font-size: 0.88rem;
+    color: var(--text-dark);
+    line-height: 1.4;
+    transition: all 0.2s;
+  }
+  .check-item.done .check-label {
+    color: var(--text-mid);
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+
+  .progress-wrap { margin-top: 16px; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text-mid);
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 10px;
+    background: var(--pink-light);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--pink-deep), var(--sakura));
+    border-radius: 99px;
+    transition: width 0.5s ease;
+  }
+  .progress-msg { text-align: center; font-size: 0.82rem; color: var(--pink-deep); margin-top: 8px; font-weight: 700; min-height: 1.2em; }
+
+  .level-display {
+    text-align: center;
+    padding: 14px;
+    background: linear-gradient(135deg, #FFF0F4, #FAE8F5);
+    border-radius: 16px;
+    margin-bottom: 14px;
+    border: 1.5px solid var(--pink-light);
+  }
+  .level-num {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 2.6rem;
+    font-weight: 900;
+    color: var(--pink-deep);
+    line-height: 1;
+  }
+  .level-name { font-size: 0.85rem; color: var(--text-mid); font-weight: 700; margin-top: 4px; letter-spacing: 0.1em; }
+  .level-stars { font-size: 1.1rem; margin-top: 4px; }
+
+  .note-area {
+    width: 100%;
+    min-height: 100px;
+    border: 1.5px solid var(--pink-light);
+    border-radius: 12px;
+    padding: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.88rem;
+    color: var(--text-dark);
+    background: var(--pink-pale);
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .note-area:focus { border-color: var(--pink-mid); background: #fff; }
+  .save-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--pink-deep), var(--pink-mid));
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    letter-spacing: 0.1em;
+  }
+  .save-btn:hover { opacity: 0.88; }
+  .save-btn:active { transform: scale(0.98); }
+
+  .shrine-input { display: flex; gap: 8px; margin-bottom: 12px; }
+  .shrine-input input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1.5px solid var(--pink-light);
+    border-radius: 10px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text-dark);
+    background: var(--pink-pale);
+    outline: none;
+  }
+  .shrine-input input:focus { border-color: var(--pink-mid); background: #fff; }
+  .add-btn {
+    padding: 10px 16px;
+    background: var(--pink-deep);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .add-btn:hover { opacity: 0.85; }
+  .shrine-list { list-style: none; }
+  .shrine-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--pink-pale);
+    border-radius: 10px;
+    margin-bottom: 7px;
+    font-size: 0.85rem;
+    color: var(--text-dark);
+    border: 1px solid var(--pink-light);
+  }
+
+  .shikon-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .shikon-badge {
+    background: var(--pink-pale);
+    border: 1.5px solid var(--pink-light);
+    border-radius: 14px;
+    padding: 14px 10px;
+    text-align: center;
+    transition: all 0.25s;
+  }
+  .shikon-badge.lit {
+    background: linear-gradient(135deg, #FFF0F4, #FFD8E8);
+    border-color: var(--pink-mid);
+    box-shadow: 0 3px 12px rgba(232,84,122,0.15);
+  }
+  .shikon-emoji { font-size: 1.8rem; display: block; margin-bottom: 4px; }
+  .shikon-name { font-family: 'Noto Serif JP', serif; font-size: 0.8rem; font-weight: 700; color: var(--text-dark); }
+  .shikon-desc { font-size: 0.7rem; color: var(--text-mid); margin-top: 2px; }
+
+  .complete-btn {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 14px 36px;
+    background: linear-gradient(135deg, var(--pink-deep), #C03870);
+    color: #fff;
+    border: none;
+    border-radius: 99px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(232,84,122,0.45);
+    letter-spacing: 0.12em;
+    transition: transform 0.2s, box-shadow 0.2s;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .complete-btn:hover { transform: translateX(-50%) translateY(-2px); box-shadow: 0 8px 28px rgba(232,84,122,0.55); }
+  .complete-btn:active { transform: translateX(-50%) scale(0.97); }
+
+  .ceremony {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(232,84,122,0.15);
+    backdrop-filter: blur(6px);
+    z-index: 500;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+  }
+  .ceremony.show { display: flex; }
+  .ceremony-box {
+    background: #fff;
+    border-radius: 28px;
+    padding: 36px 32px;
+    text-align: center;
+    box-shadow: 0 12px 50px rgba(232,84,122,0.3);
+    border: 2px solid var(--pink-light);
+    max-width: 320px;
+    animation: popIn 0.4s cubic-bezier(0.17,0.89,0.32,1.28);
+  }
+  @keyframes popIn {
+    0%   { transform: scale(0.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .ceremony-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--pink-deep);
+    margin-bottom: 8px;
+  }
+  .ceremony-msg { font-size: 0.9rem; color: var(--text-mid); line-height: 1.7; margin-bottom: 20px; }
+  .ceremony-close {
+    padding: 12px 30px;
+    background: linear-gradient(135deg, var(--pink-deep), var(--pink-mid));
+    color: #fff;
+    border: none;
+    border-radius: 99px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<header>
+  <div class="header-deco">🌸 ✦ 🌸</div>
+  <h1>一霊四魂 育成ツール</h1>
+  <div class="header-sub">魂を輝かせるための毎日の実践</div>
+  <div class="date-badge" id="todayDate"></div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('today', this)">🌅 今日の実践</button>
+  <button class="tab" onclick="switchTab('shrine', this)">⛩️ 神社記録</button>
+  <button class="tab" onclick="switchTab('shikon', this)">🌟 四魂の輝き</button>
+  <button class="tab" onclick="switchTab('note', this)">📖 願いノート</button>
+</div>
+
+<div class="content">
+
+  <div id="panel-today" class="panel active">
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">🙏</span>今日の祈り（荒魂）</div>
+      <div id="checks-inochi">
+        <div class="check-item" onclick="toggle(this, 'inochi', 0)">
+          <div class="check-box"></div>
+          <div class="check-label">朝の祈りを捧げた</div>
+        </div>
+        <div class="check-item" onclick="toggle(this, 'inochi', 1)">
+          <div class="check-box"></div>
+          <div class="check-label">神仏への感謝を言葉にした</div>
+        </div>
+        <div class="check-item" onclick="toggle(this, 'inochi', 2)">
+          <div class="check-box"></div>
+          <div class="check-label">今日の一言祈念を唱えた</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">🧹</span>今日の断捨離（和魂）</div>
+      <div id="checks-danshari">
+        <div class="check-item" onclick="toggle(this, 'danshari', 0)">
+          <div class="check-box"></div>
+          <div class="check-label">手放せるものを1つ見つけた</div>
+        </div>
+        <div class="check-item" onclick="toggle(this, 'danshari', 1)">
+          <div class="check-box"></div>
+          <div class="check-label">空間を整えた（玄関・神棚など）</div>
+        </div>
+        <div class="check-item" onclick="toggle(this, 'danshari', 2)">
+          <div class="check-box"></div>
+          <div class="check-label">心の中の「不要なもの」を手放した</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">💻</span>今日のAI活用（奇魂）</div>
+      <div id="checks-ai">
+        <div class="check-item" onclick="toggle(this, 'ai', 0)">
+          <div class="check-box"></div>
+          <div class="check-label">AIを使って何かを学んだ・作った</div>
+        </div>
+        <div class="check-item" onclick="toggle(this, 'ai', 1)">
+          <div class="check-box"></div>
+          <div class="check-label">発見をメモ・Discordへ共有した</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">👨‍👩‍👧</span>今日の次世代応援（幸魂）</div>
+      <div id="checks-mirai">
+        <div class="check-item" onclick="toggle(this, 'mirai', 0)">
+          <div class="check-box"></div>
+          <div class="check-label">孫・子どもへ想いを向けた</div>
+        </div>
+        <div class="check-item" onclick="toggle(this, 'mirai', 1)">
+          <div class="check-box"></div>
+          <div class="check-label">良い流れを次世代へ残す行動をした</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">✨</span>今日の魂の輝き</div>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>実践の進捗</span>
+          <span id="prog-text">0 / 10</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+        <div class="progress-msg" id="prog-msg">🌸 今日も一歩ずつ…</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-shrine" class="panel">
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">⛩️</span>神社参拝記録</div>
+      <div class="shrine-input">
+        <input type="text" id="shrine-input" placeholder="神社名を入力（例：住吉大社）" />
+        <button class="add-btn" onclick="addShrine()">＋</button>
+      </div>
+      <ul class="shrine-list" id="shrine-list"></ul>
+    </div>
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">📅</span>参拝の目標</div>
+      <div class="check-item" onclick="toggle(this, 'shrine_goal', 0)" style="margin-bottom:0">
+        <div class="check-box"></div>
+        <div class="check-label">広田神社の夏越の大祓に参拝する</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-shikon" class="panel">
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">🌟</span>開運レベル</div>
+      <div class="level-display">
+        <div class="level-num" id="lv-num">Lv 1</div>
+        <div class="level-name" id="lv-name">掃除開始</div>
+        <div class="level-stars" id="lv-stars">⭐☆☆☆☆☆</div>
+      </div>
+      <div class="shikon-grid">
+        <div class="shikon-badge" id="badge-arami">
+          <span class="shikon-emoji">🔥</span>
+          <div class="shikon-name">荒魂</div>
+          <div class="shikon-desc">勇・行動力</div>
+        </div>
+        <div class="shikon-badge" id="badge-nigimi">
+          <span class="shikon-emoji">🌿</span>
+          <div class="shikon-name">和魂</div>
+          <div class="shikon-desc">親・調和</div>
+        </div>
+        <div class="shikon-badge" id="badge-sakimi">
+          <span class="shikon-emoji">💡</span>
+          <div class="shikon-name">奇魂</div>
+          <div class="shikon-desc">智・創造力</div>
+        </div>
+        <div class="shikon-badge" id="badge-kushimi">
+          <span class="shikon-emoji">💖</span>
+          <div class="shikon-name">幸魂</div>
+          <div class="shikon-desc">愛・つながり</div>
+        </div>
+      </div>
+    </div>
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">📊</span>今日の達成記録</div>
+      <div id="shikon-summary" style="font-size:0.85rem; color:var(--text-mid); line-height:2;">
+        今日の実践を記録すると、ここに反映されます🌸
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-note" class="panel">
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">🌸</span>今日の願いごと・感謝</div>
+      <textarea class="note-area" id="note-prayer" placeholder="今日の祈り、感謝、気づきを自由に書いてください…"></textarea>
+      <button class="save-btn" onclick="saveNote('prayer')">💾 保存する</button>
+    </div>
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">💌</span>孫・子どもへのメッセージ</div>
+      <textarea class="note-area" id="note-family" placeholder="次世代に残したい言葉、想い…"></textarea>
+      <button class="save-btn" onclick="saveNote('family')">💾 保存する</button>
+    </div>
+    <div class="soul-card">
+      <div class="card-title"><span class="card-icon">🤖</span>今日のAI学びメモ</div>
+      <textarea class="note-area" id="note-ai" placeholder="Claudeやその他のAIで発見したこと、渋さんに報告したいこと…"></textarea>
+      <button class="save-btn" onclick="saveNote('ai')">💾 保存する</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Discord投稿ボタン -->
+<button class="complete-btn" onclick="showDiscord()" style="bottom:80px;background:linear-gradient(135deg,#7B5EA7,#A07BC5);box-shadow:0 6px 24px rgba(123,94,167,0.4);">💬 Discord投稿文を作る</button>
+
+<!-- 一日完了ボタン -->
+<button class="complete-btn" onclick="showCeremony()">🌸 今日の魂を輝かせる 🌸</button>
+
+<!-- Discord投稿文モーダル -->
+<div class="ceremony" id="discord-modal">
+  <div class="ceremony-box" style="max-width:380px; width:92vw;">
+    <div style="font-size:2rem; margin-bottom:6px;">💬</div>
+    <div class="ceremony-title" style="font-size:1.1rem;">Discord投稿文</div>
+    <textarea id="discord-text"
+      style="width:100%; min-height:220px; margin:12px 0; padding:12px;
+             font-family:'Noto Sans JP',sans-serif; font-size:0.82rem;
+             line-height:1.8; border:1.5px solid #FAD0DC; border-radius:12px;
+             background:#FFF0F4; color:#5A1A2E; resize:none; outline:none;"
+      readonly></textarea>
+    <div style="display:flex; gap:8px;">
+      <button class="ceremony-close" style="flex:1; background:linear-gradient(135deg,#E8547A,#F07AB0);"
+        onclick="copyDiscord()">📋 コピー</button>
+      <button class="ceremony-close" style="flex:1; background:#ccc; color:#555;"
+        onclick="closeDiscord()">閉じる</button>
+    </div>
+    <div id="copy-msg" style="font-size:0.78rem; color:#E8547A; margin-top:8px; min-height:1.2em;"></div>
+  </div>
+</div>
+
+<!-- セレモニーオーバーレイ -->
+<div class="ceremony" id="ceremony">
+  <div class="ceremony-box">
+    <div style="font-size:2.5rem; margin-bottom:8px;">🌸✨🌸</div>
+    <div class="ceremony-title">素晴らしい！</div>
+    <div class="ceremony-msg" id="ceremony-msg">今日も一霊四魂を輝かせました。</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+      <button class="ceremony-close" onclick="closeCeremony()">ありがとう 🙏</button>
+      <button class="ceremony-close" style="background:linear-gradient(135deg,#7B5EA7,#A07BC5);"
+        onclick="closeCeremony(); setTimeout(showDiscord,200);">💬 投稿文を作る</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var TODAY_KEY = (function() {
+  var d = new Date();
+  return 'ichireishikon_' + d.getFullYear() + '_' + (d.getMonth()+1) + '_' + d.getDate();
+})();
+var NOTES_KEY = 'ichireishikon_notes';
+var SHRINES_KEY = 'ichireishikon_shrines';
+var TOTAL = 10;
+
+function loadState() {
+  try {
+    var c = localStorage.getItem(TODAY_KEY);
+    var n = localStorage.getItem(NOTES_KEY);
+    var s = localStorage.getItem(SHRINES_KEY);
+    return {
+      checks: c ? JSON.parse(c) : { inochi:[false,false,false], danshari:[false,false,false], ai:[false,false], mirai:[false,false], shrine_goal:[false] },
+      notes: n ? JSON.parse(n) : { prayer:'', family:'', ai:'' },
+      shrines: s ? JSON.parse(s) : []
+    };
+  } catch(e) {
+    return {
+      checks: { inochi:[false,false,false], danshari:[false,false,false], ai:[false,false], mirai:[false,false], shrine_goal:[false] },
+      notes: { prayer:'', family:'', ai:'' },
+      shrines: []
+    };
+  }
+}
+
+var state = loadState();
+
+function saveChecks() { try { localStorage.setItem(TODAY_KEY, JSON.stringify(state.checks)); } catch(e) {} }
+function saveNoteData() { try { localStorage.setItem(NOTES_KEY, JSON.stringify(state.notes)); } catch(e) {} }
+function saveShrineData() { try { localStorage.setItem(SHRINES_KEY, JSON.stringify(state.shrines)); } catch(e) {} }
+
+var d = new Date();
+var days = ['日','月','火','水','木','金','土'];
+document.getElementById('todayDate').textContent =
+  d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日（' + days[d.getDay()] + '）';
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toggle(el, group, idx) {
+  state.checks[group][idx] = !state.checks[group][idx];
+  el.classList.toggle('done', state.checks[group][idx]);
+  el.querySelector('.check-box').textContent = state.checks[group][idx] ? '♡' : '';
+  if (state.checks[group][idx]) burst(el);
+  saveChecks();
+  updateProgress();
+  updateShikonBadges();
+}
+
+function countDone() {
+  var total = 0;
+  var keys = Object.keys(state.checks);
+  for (var i=0; i<keys.length; i++) {
+    var arr = state.checks[keys[i]];
+    for (var j=0; j<arr.length; j++) { if (arr[j]) total++; }
+  }
+  return total;
+}
+
+function updateProgress() {
+  var done = countDone();
+  var pct = Math.round(done / TOTAL * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = done + ' / ' + TOTAL;
+  var msgs = ['🌸 今日も一歩ずつ…','💪 動き出しましたね！','✨ 良い流れが来ています！','🌟 魂が輝き始めています！','🔥 素晴らしい実践です！','👑 開運マスターへの道！'];
+  document.getElementById('prog-msg').textContent = msgs[Math.floor(pct/20)] || msgs[5];
+  updateLevel(done);
+}
+
+function updateLevel(done) {
+  var levels = [[0,'Lv 1','掃除開始','⭐☆☆☆☆☆'],[2,'Lv 2','玄関浄化','⭐⭐☆☆☆☆'],[4,'Lv 3','神棚整頓','⭐⭐⭐☆☆☆'],[6,'Lv 4','大祓準備','⭐⭐⭐⭐☆☆'],[8,'Lv 5','神恩感謝','⭐⭐⭐⭐⭐☆'],[10,'Lv 6','夏越達成 👑','⭐⭐⭐⭐⭐⭐']];
+  var current = levels[0];
+  for (var i=0; i<levels.length; i++) { if (done >= levels[i][0]) current = levels[i]; }
+  document.getElementById('lv-num').textContent = current[1];
+  document.getElementById('lv-name').textContent = current[2];
+  document.getElementById('lv-stars').textContent = current[3];
+}
+
+function updateShikonBadges() {
+  var g = state.checks;
+  function lit(group) { for (var i=0; i<g[group].length; i++) { if (g[group][i]) return true; } return false; }
+  document.getElementById('badge-arami').classList.toggle('lit', lit('inochi'));
+  document.getElementById('badge-nigimi').classList.toggle('lit', lit('danshari'));
+  document.getElementById('badge-sakimi').classList.toggle('lit', lit('ai'));
+  document.getElementById('badge-kushimi').classList.toggle('lit', lit('mirai'));
+  var done = countDone();
+  var cnt = function(arr) { var c=0; for(var i=0;i<arr.length;i++){if(arr[i])c++;} return c; };
+  document.getElementById('shikon-summary').innerHTML =
+    '荒魂（祈り）: ' + cnt(g.inochi) + '/3 🔥<br>' +
+    '和魂（断捨離）: ' + cnt(g.danshari) + '/3 🌿<br>' +
+    '奇魂（AI活用）: ' + cnt(g.ai) + '/2 💡<br>' +
+    '幸魂（次世代）: ' + cnt(g.mirai) + '/2 💖<br>' +
+    '<strong style="color:#E8547A">合計: ' + done + '/' + TOTAL + ' 達成 ✨</strong>';
+}
+
+function addShrine() {
+  var inp = document.getElementById('shrine-input');
+  var val = inp.value.trim();
+  if (!val) return;
+  state.shrines.push({ name: val, date: new Date().toLocaleDateString('ja-JP') });
+  inp.value = '';
+  saveShrineData();
+  renderShrines();
+  burst(inp);
+}
+
+function renderShrines() {
+  var ul = document.getElementById('shrine-list');
+  var html = '';
+  for (var i=0; i<state.shrines.length; i++) {
+    html += '<li><span>⛩️</span><span>' + state.shrines[i].name + '</span><span style="margin-left:auto;font-size:0.75rem;color:#8B3A52">' + state.shrines[i].date + '</span></li>';
+  }
+  ul.innerHTML = html;
+}
+
+function saveNote(key) {
+  var el = document.getElementById('note-' + key);
+  state.notes[key] = el.value;
+  saveNoteData();
+  burst(el);
+  var btn = el.nextElementSibling;
+  btn.textContent = '✅ 保存しました！';
+  setTimeout(function() { btn.textContent = '💾 保存する'; }, 2000);
+}
+
+function burst(origin) {
+  var container = document.getElementById('particles');
+  var rect = origin.getBoundingClientRect();
+  var cx = rect.left + rect.width / 2;
+  var cy = rect.top + rect.height / 2;
+  var emojis = ['🌸','💖','✨','🌟','💕','🌺','💗'];
+  for (var i=0; i<7; i++) {
+    (function() {
+      var p = document.createElement('div');
+      p.className = 'particle';
+      p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      p.style.left = (cx + (Math.random()-0.5)*80) + 'px';
+      p.style.top = cy + 'px';
+      p.style.animationDelay = (Math.random()*0.3) + 's';
+      container.appendChild(p);
+      setTimeout(function() { try { p.remove(); } catch(e){} }, 2000);
+    })();
+  }
+}
+
+function showCeremony() {
+  try {
+    var done = countDone();
+    var pct = Math.round(done / TOTAL * 100);
+    var msg = '';
+    if (pct === 100) {
+      msg = '今日の全ての実践を完了しました！<br>あなたの一霊四魂が輝いています。<br>🌸 次世代に良い流れが届いています 🌸';
+    } else if (pct >= 60) {
+      msg = done + 'つの実践を達成しました。<br>魂は確実に成長しています。<br>明日も続けていきましょう 💖';
+    } else {
+      msg = done + 'つの実践をしました。<br>一歩ずつで大丈夫です。<br>今日の祈りは天に届いています 🌸';
+    }
+    document.getElementById('ceremony-msg').innerHTML = msg;
+    document.getElementById('ceremony').classList.add('show');
+    var ems = ['🌸','💖','✨','🌟','💕'];
+    for (var i=0; i<30; i++) {
+      (function(i) {
+        setTimeout(function() {
+          try {
+            var p = document.createElement('div');
+            p.className = 'particle';
+            p.textContent = ems[Math.floor(Math.random()*ems.length)];
+            p.style.left = (Math.random()*window.innerWidth) + 'px';
+            p.style.top = (window.innerHeight*0.4 + Math.random()*window.innerHeight*0.4) + 'px';
+            p.style.fontSize = (1 + Math.random()*1.5) + 'rem';
+            document.getElementById('particles').appendChild(p);
+            setTimeout(function() { try { p.remove(); } catch(e){} }, 2000);
+          } catch(e) {}
+        }, i * 80);
+      })(i);
+    }
+  } catch(e) { console.log(e); }
+}
+
+function closeCeremony() {
+  document.getElementById('ceremony').classList.remove('show');
+}
+
+function showDiscord() {
+  try {
+    var g = state.checks;
+    var done = countDone();
+    var pct = Math.round(done / TOTAL * 100);
+    var dateStr = document.getElementById('todayDate').textContent;
+    var lvNames = ['掃除開始','玄関浄化','神棚整頓','大祓準備','神恩感謝','夏越達成👑'];
+    var lvIdx = [0,2,4,6,8,10];
+    var lv = 0;
+    for (var i=0; i<lvIdx.length; i++) { if (done >= lvIdx[i]) lv = i; }
+    var lvText = 'Lv' + (lv+1) + ' ' + lvNames[lv];
+    function cm(v) { return v ? '✅' : '⬜'; }
+    function cnt(arr) { var c=0; for(var i=0;i<arr.length;i++){if(arr[i])c++;} return c; }
+    var shrineText = state.shrines.length > 0 ? '\n\n⛩️ 参拝記録: ' + state.shrines.map(function(s){return s.name;}).join('、') : '';
+    var prayer = state.notes.prayer ? '\n\n📝 今日の祈り・感謝\n' + state.notes.prayer : '';
+    var family = state.notes.family ? '\n\n💌 次世代へのメッセージ\n' + state.notes.family : '';
+    var aiNote = state.notes.ai ? '\n\n🤖 AIメモ\n' + state.notes.ai : '';
+    var msg =
+      '🌸 一霊四魂 育成ツール 実践報告 🌸\n' +
+      dateStr + '\n\n' +
+      '━━━━━━━━━━━━━━━\n' +
+      '🔥 荒魂（祈り） ' + cnt(g.inochi) + '/3\n' +
+      cm(g.inochi[0]) + ' 朝の祈りを捧げた\n' +
+      cm(g.inochi[1]) + ' 神仏への感謝を言葉にした\n' +
+      cm(g.inochi[2]) + ' 一言祈念を唱えた\n\n' +
+      '🌿 和魂（断捨離） ' + cnt(g.danshari) + '/3\n' +
+      cm(g.danshari[0]) + ' 手放せるものを1つ見つけた\n' +
+      cm(g.danshari[1]) + ' 空間を整えた\n' +
+      cm(g.danshari[2]) + ' 心の中の不要なものを手放した\n\n' +
+      '💡 奇魂（AI活用） ' + cnt(g.ai) + '/2\n' +
+      cm(g.ai[0]) + ' AIで学んだ・作った\n' +
+      cm(g.ai[1]) + ' 発見をDiscordへ共有した\n\n' +
+      '💖 幸魂（次世代） ' + cnt(g.mirai) + '/2\n' +
+      cm(g.mirai[0]) + ' 孫・子どもへ想いを向けた\n' +
+      cm(g.mirai[1]) + ' 良い流れを次世代へ残す行動をした\n' +
+      '━━━━━━━━━━━━━━━\n\n' +
+      '✨ 達成スコア: ' + done + '/' + TOTAL + '点（' + pct + '%）\n' +
+      '🏆 開運レベル: ' + lvText +
+      shrineText + prayer + family + aiNote + '\n\n' +
+      '#一霊四魂育成ツール #ミニマリスト #断捨離';
+    document.getElementById('discord-text').value = msg;
+    document.getElementById('copy-msg').textContent = '';
+    document.getElementById('discord-modal').classList.add('show');
+  } catch(e) { console.log(e); }
+}
+
+function closeDiscord() {
+  document.getElementById('discord-modal').classList.remove('show');
+}
+
+function copyDiscord() {
+  var el = document.getElementById('discord-text');
+  el.select();
+  el.setSelectionRange(0, 99999);
+  try {
+    document.execCommand('copy');
+    document.getElementById('copy-msg').textContent = '✅ コピーしました！Discordに貼り付けてください。';
+  } catch(e) {
+    document.getElementById('copy-msg').textContent = '▶ 上の文章を長押しして全選択→コピーしてください。';
+  }
+}
+
+// 初期化
+updateProgress();
+updateShikonBadges();
+
+(function restoreChecks() {
+  var groups = { inochi:'#checks-inochi', danshari:'#checks-danshari', ai:'#checks-ai', mirai:'#checks-mirai' };
+  for (var group in groups) {
+    var items = document.querySelectorAll(groups[group] + ' .check-item');
+    items.forEach(function(item, idx) {
+      if (state.checks[group][idx]) {
+        item.classList.add('done');
+        item.querySelector('.check-box').textContent = '♡';
+      }
+    });
+  }
+  var goalItem = document.querySelector('#panel-shrine .check-item');
+  if (goalItem && state.checks.shrine_goal[0]) {
+    goalItem.classList.add('done');
+    goalItem.querySelector('.check-box').textContent = '♡';
+  }
+})();
+
+document.getElementById('note-prayer').value = state.notes.prayer || '';
+document.getElementById('note-family').value = state.notes.family || '';
+document.getElementById('note-ai').value = state.notes.ai || '';
+renderShrines();
+</script>
+</body>
+</html>
+```
+
+これをGitHubに貼り付ける手順です🌸
+
+1. GitHubで「New repository」を作る
+2. 「Create new file」をタップ
+3. ファイル名を **`index.html`** と入力
+4. 上のコードを全部コピーして貼り付け
+5. 「Commit changes」を押す
+6. Settings → Pages → Branch「main」→ Save
+
+わからないところがあればいつでも聞いてください！
